@@ -62,3 +62,22 @@ endif()
 if(CONFIG_SIDEWALK_USE_PREBUILT_LIBRARIES)
     target_link_libraries(app PRIVATE sidewalk)
 endif()
+
+# Zephyr ties APP_BUILD_VERSION to the Zephyr git index, while the NCS boot banner commit
+# follows the application git index. Track the application index for both.
+find_package(Git QUIET)
+if(GIT_FOUND AND TARGET app_version_h)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} rev-parse --absolute-git-dir
+        WORKING_DIRECTORY ${APPLICATION_SOURCE_DIR}
+        OUTPUT_VARIABLE app_git_dir
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+        RESULT_VARIABLE git_result
+    )
+    if(git_result EQUAL 0)
+        set_property(TARGET app_version_h APPEND PROPERTY
+            APP_VERSION_DEPENDS ${app_git_dir}/index
+        )
+    endif()
+endif()
